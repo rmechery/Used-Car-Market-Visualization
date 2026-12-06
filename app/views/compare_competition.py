@@ -8,7 +8,7 @@ from app.data import ACCENT, CONDITIONS, GRAY, load_matched_listings
 YEAR_WINDOW = 2  # comparables are the same model within +/- this many model years
 MIN_COMPARABLES = 20
 
-st.title("Compare your car to the competition")
+st.title("Value My Car")
 st.caption("Task 2.2 · seller")
 
 listings = load_matched_listings()

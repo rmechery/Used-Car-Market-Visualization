@@ -1,17 +1,28 @@
 """Dashboard entry point. Locally: streamlit run streamlit_app.py"""
 import streamlit as st
 
-st.set_page_config(page_title="Used Car Market Explorer", page_icon="🚗", layout="wide")
+st.set_page_config(page_title="Car Finder", page_icon="🚗", layout="wide")
 
-pages = {
-    "": [st.Page("app/views/home.py", title="Overview", default=True)],
-    "First-time buyer": [
-        st.Page("app/views/budget.py", title="Find a car within budget"),
-        st.Page("app/views/compare_models.py", title="Compare models"),
-    ],
-    "Seller": [
-        st.Page("app/views/compare_competition.py", title="Compare the competition"),
-        st.Page("app/views/depreciation.py", title="Understand depreciation"),
-    ],
+home = st.Page("app/views/home.py", title="Overview", default=True)
+explore_market = st.Page("app/views/budget.py", title="Explore Market", url_path="explore-market")
+compare_models = st.Page("app/views/compare_models.py", title="Compare Models", url_path="compare-models")
+value_my_car = st.Page("app/views/compare_competition.py", title="Value My Car", url_path="value-my-car")
+depreciation = st.Page("app/views/depreciation.py", title="Depreciation", url_path="depreciation")
+
+sections = {
+    "First-time buyer": [explore_market, compare_models],
+    "Seller": [value_my_car, depreciation],
 }
-st.navigation(pages).run()
+
+# Build the sidebar ourselves so the "Car Finder" header sits above the links.
+current = st.navigation([home, *[p for pages in sections.values() for p in pages]], position="hidden")
+
+with st.sidebar:
+    st.title("Car Finder")
+    st.page_link(home)
+    for section, pages in sections.items():
+        st.subheader(section)
+        for page in pages:
+            st.page_link(page)
+
+current.run()

@@ -1,0 +1,12 @@
+# App-wide theme: blue accents that match the heatmap, on neutral gray surfaces.
+[theme]
+base = "light"
+primaryColor = "#2171b5"              # sliders, toggles, checkboxes, selected tags, progress bars
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f2f2f2"  # inputs, dropdown buttons
+textColor = "#262626"
+borderColor = "#dedede"
+
+[theme.sidebar]
+backgroundColor = "#f7f7f7"
+secondaryBackgroundColor = "#ebebeb"

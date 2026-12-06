@@ -8,10 +8,12 @@ DATA = Path(__file__).resolve().parent.parent / "data"
 SNAPSHOT_YEAR = 2021  # every listing was posted in April or May 2021
 CONDITIONS = ["salvage", "fair", "good", "excellent", "like new", "new"]
 
-# Shared chart colors: neutral for the market, one accent for "your car".
-GRAY = "#b0b0b0"
-ACCENT = "#c0392b"
-BLUE = "#2c5aa0"
+# Shared chart colors. Blue matches the app theme (.streamlit/config.toml) and the heatmap.
+GRAY = "#b0b0b0"  # the rest of the market
+ACCENT = "#c0392b"  # "your car" on Value My Car
+BLUE = "#2171b5"
+GREEN = "#2e9e5b"  # good deals
+AMBER = "#e8a33d"  # deals with red flags
 
 
 @st.cache_data
