@@ -1,6 +1,8 @@
 """Dashboard entry point. Locally: streamlit run streamlit_app.py"""
 import streamlit as st
 
+from app.state import keep_widget_state
+
 st.set_page_config(page_title="Car Finder", page_icon="🚗", layout="wide")
 
 home = st.Page("app/views/home.py", title="Overview", default=True)
@@ -25,4 +27,6 @@ with st.sidebar:
         for page in pages:
             st.page_link(page)
 
+# Carry each page's inputs across page switches (see app/state.py).
+keep_widget_state()
 current.run()

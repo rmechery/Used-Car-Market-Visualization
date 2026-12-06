@@ -4,6 +4,7 @@ import numpy as np
 import streamlit as st
 
 from app.data import ACCENT, CONDITIONS, GRAY, load_matched_listings
+from app.state import default
 
 YEAR_WINDOW = 2  # comparables are the same model within +/- this many model years
 MIN_COMPARABLES = 20
@@ -16,14 +17,15 @@ counts = listings.car.value_counts()
 cars = sorted(counts[counts >= MIN_COMPARABLES].index)
 
 c1, c2, c3 = st.columns(3)
-car = c1.selectbox("Make and model", cars, index=cars.index("Honda Civic") if "Honda Civic" in cars else 0)
+car = c1.selectbox("Make and model", cars,
+                   key=default("keep_vc_car", "Honda Civic" if "Honda Civic" in cars else cars[0], cars))
 model_listings = listings[listings.car == car]
-years = sorted(model_listings.year.unique())
-year = c2.selectbox("Model year", years, index=years.index(2012) if 2012 in years else len(years) - 1)
-condition = c3.selectbox("Condition", CONDITIONS, index=CONDITIONS.index("excellent"))
+years = sorted(int(y) for y in model_listings.year.unique())  # plain ints: widget state compares cleanly
+year = c2.selectbox("Model year", years, key=default("keep_vc_year", 2012 if 2012 in years else years[-1], years))
+condition = c3.selectbox("Condition", CONDITIONS, key=default("keep_vc_condition", "excellent", CONDITIONS))
 c4, c5 = st.columns(2)
-price = c4.number_input("Your asking price ($)", 500, 250_000, 10_000, step=500)
-mileage = c5.number_input("Your mileage (miles)", 0, 500_000, 89_320, step=1_000)
+price = c4.number_input("Your asking price ($)", 500, 250_000, step=500, key=default("keep_vc_price", 10_000))
+mileage = c5.number_input("Your mileage (miles)", 0, 500_000, step=1_000, key=default("keep_vc_mileage", 89_320))
 
 comps = model_listings[model_listings.year.between(year - YEAR_WINDOW, year + YEAR_WINDOW)]
 if len(comps) < MIN_COMPARABLES:
