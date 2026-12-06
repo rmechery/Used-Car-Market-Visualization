@@ -30,7 +30,7 @@ def load_model_summary():
 
 summary = load_model_summary()
 
-st.title("Compare used car models")
+st.title("Compare Models")
 st.caption("Task 1.3 · first-time buyer")
 pick_models, pick_attribute = st.columns([3, 1])
 defaults = [car for car in ["Honda Civic", "Hyundai Elantra", "Toyota Corolla"] if car in summary.index]

@@ -46,7 +46,7 @@ def chart(stats, column, title, axis_format):
     return (band + line + points + labels).properties(height=360)
 
 
-st.title("Understand depreciation")
+st.title("Depreciation")
 st.caption("Task 2.3 · seller")
 
 df = load_retained_value()
