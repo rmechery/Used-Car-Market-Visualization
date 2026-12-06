@@ -4,6 +4,7 @@ import pandas as pd
 import streamlit as st
 
 from app.data import BLUE, SNAPSHOT_YEAR, load_matched_listings, load_specs
+from app.state import default
 
 MIN_PER_POINT = 10  # hide age or mileage groups with fewer listings than this
 MILEAGE_BIN = 40_000
@@ -53,11 +54,18 @@ df = load_retained_value()
 counts = df.car.value_counts()
 cars = sorted(counts[counts >= 50].index)
 left, right = st.columns([2, 3])
-car = left.selectbox("Make and model", cars, index=cars.index("Toyota Corolla") if "Toyota Corolla" in cars else 0)
+car = left.selectbox("Make and model", cars,
+                     key=default("keep_dep_car", "Toyota Corolla" if "Toyota Corolla" in cars else cars[0], cars))
 model = df[df.car == car]
-years = sorted(model.year.unique())
-default = (years[max(0, len(years) - 3)], years[-1])
-first, last = right.select_slider("Model years", years, value=default) if len(years) > 1 else (years[0], years[0])
+years = sorted(int(y) for y in model.year.unique())  # plain ints: widget state compares cleanly
+if len(years) > 1:
+    # Keep the saved range only if both ends are years this model has.
+    saved = st.session_state.get("keep_dep_years")
+    if not (isinstance(saved, (tuple, list)) and len(saved) == 2 and set(saved) <= set(years)):
+        st.session_state["keep_dep_years"] = (years[max(0, len(years) - 3)], years[-1])
+    first, last = right.select_slider("Model years", years, key="keep_dep_years")
+else:
+    first, last = years[0], years[0]
 
 shown = model[model.year.between(first, last)].copy()
 shown["mileage"] = (shown.odometer // MILEAGE_BIN) * MILEAGE_BIN + MILEAGE_BIN / 2

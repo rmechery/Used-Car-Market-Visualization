@@ -75,7 +75,7 @@ def in_brush(df, brush):
     return df[(df.year + 0.5 > y0) & (df.year - 0.5 < y1) & (df.mile_bin + MILE_BIN > m0) & (df.mile_bin < m1)]
 
 
-def heatmap(cars):
+def heatmap(cars, brush=None):
     cells = (
         cars.groupby(["year", "mile_bin"])
         .agg(listings=("price", "size"), deals=("deal", "sum"), median_price=("price", "median"))
@@ -83,7 +83,9 @@ def heatmap(cars):
     )
     cells["year_lo"], cells["year_hi"] = cells.year - 0.5, cells.year + 0.5
     cells["mile_hi"] = cells.mile_bin + MILE_BIN
-    brush = alt.selection_interval(name="brush", encodings=["x", "y"])
+    # Start with the saved box drawn, so it's still there after switching pages.
+    start = {"x": brush["year_lo"], "y": brush["mile_bin"]} if brush else alt.Undefined
+    brush = alt.selection_interval(name="brush", encodings=["x", "y"], value=start)
     return (
         alt.Chart(cells)
         .mark_rect()
@@ -164,21 +166,21 @@ DEFAULT_RANGE = (500, 5_000)
 
 
 def init_price_state():
-    st.session_state.setdefault("price_lo", DEFAULT_RANGE[0])
-    st.session_state.setdefault("price_hi", DEFAULT_RANGE[1])
-    st.session_state.setdefault("price_range", DEFAULT_RANGE)
+    st.session_state.setdefault("keep_price_lo", DEFAULT_RANGE[0])
+    st.session_state.setdefault("keep_price_hi", DEFAULT_RANGE[1])
+    st.session_state.setdefault("keep_price_range", DEFAULT_RANGE)
 
 
 def boxes_changed():
     """Typed a number: keep min <= max and move the slider to match."""
-    lo, hi = sorted((st.session_state.price_lo, st.session_state.price_hi))
-    st.session_state.price_lo, st.session_state.price_hi = lo, hi
-    st.session_state.price_range = (max(lo, PRICE_MIN), min(hi, PRICE_MAX))
+    lo, hi = sorted((st.session_state["keep_price_lo"], st.session_state["keep_price_hi"]))
+    st.session_state["keep_price_lo"], st.session_state["keep_price_hi"] = lo, hi
+    st.session_state["keep_price_range"] = (max(lo, PRICE_MIN), min(hi, PRICE_MAX))
 
 
 def slider_changed():
     """Dragged the slider: copy its ends into the number boxes."""
-    st.session_state.price_lo, st.session_state.price_hi = st.session_state.price_range
+    st.session_state["keep_price_lo"], st.session_state["keep_price_hi"] = st.session_state["keep_price_range"]
 
 
 def checklist_filter(label, options, counts, key):
@@ -196,8 +198,8 @@ def checklist_filter(label, options, counts, key):
     def clear():
         st.session_state[chosen_key] = []
         for option in options:
-            if f"{key}_{option}" in st.session_state:
-                st.session_state[f"{key}_{option}"] = False
+            if f"keep_{key}_{option}" in st.session_state:
+                st.session_state[f"keep_{key}_{option}"] = False
 
     if not chosen:
         summary = f"All {label.lower()}"
@@ -215,7 +217,7 @@ def checklist_filter(label, options, counts, key):
         unsafe_allow_html=True,
     )
     with st.popover(summary, width="stretch", key=f"{key}_popover"):
-        search = st.text_input(f"Search {label.lower()}", key=f"{key}_search", icon=":material/search:",
+        search = st.text_input(f"Search {label.lower()}", key=f"keep_{key}_search", icon=":material/search:",
                                placeholder=f"Search {label.lower()}", label_visibility="collapsed")
         with st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center"):
             st.caption(f"{len(chosen)} selected" if chosen else "Showing all", width="content")
@@ -226,8 +228,8 @@ def checklist_filter(label, options, counts, key):
                 st.caption("No matches.")
             for option in matches:
                 # A box hidden by the search loses its widget state; restore it from the chosen list.
-                st.session_state.setdefault(f"{key}_{option}", option in chosen)
-                st.checkbox(f"{option}  ·  {counts.get(option, 0):,}", key=f"{key}_{option}",
+                st.session_state.setdefault(f"keep_{key}_{option}", option in chosen)
+                st.checkbox(f"{option}  ·  {counts.get(option, 0):,}", key=f"keep_{key}_{option}",
                             on_change=flip, args=(option,))
     return list(chosen)
 
@@ -244,28 +246,29 @@ with st.container(border=True):
     price_col, other_col = st.columns([2, 2], gap="large")
     with price_col:
         lo_col, to_col, hi_col = st.columns([5, 1, 5], vertical_alignment="bottom")
-        lo_col.number_input("Vehicle price ($)", 0, 250_000, step=PRICE_STEP, key="price_lo", on_change=boxes_changed)
+        lo_col.number_input("Vehicle price ($)", 0, 250_000, step=PRICE_STEP, key="keep_price_lo", on_change=boxes_changed)
         # Same height as a number box so "to" sits on the boxes' center line.
         to_col.html("<div style='height:2.5rem;line-height:2.5rem;text-align:center'>to</div>")
-        hi_col.number_input("Max price ($)", 0, 250_000, step=PRICE_STEP, key="price_hi", on_change=boxes_changed,
+        hi_col.number_input("Max price ($)", 0, 250_000, step=PRICE_STEP, key="keep_price_hi", on_change=boxes_changed,
                             label_visibility="hidden")
-        st.slider("Vehicle price range", PRICE_MIN, PRICE_MAX, step=PRICE_STEP, format="$%d", key="price_range",
+        st.slider("Vehicle price range", PRICE_MIN, PRICE_MAX, step=PRICE_STEP, format="$%d", key="keep_price_range",
                   on_change=slider_changed, label_visibility="collapsed")
     with other_col:
         make_col, state_col = st.columns(2)
         # Counts next to each option are listings in the current price range.
-        in_price = market[market.price.between(st.session_state.price_lo, st.session_state.price_hi)]
+        in_price = market[market.price.between(st.session_state["keep_price_lo"], st.session_state["keep_price_hi"])]
         with make_col:
             makes = checklist_filter("Makes", sorted(market.make.unique()), in_price.make.value_counts(), "makes")
         with state_col:
             states = checklist_filter("States", sorted(market.state.unique()), in_price.state.value_counts(), "states")
         hide_flagged = st.toggle(
             "Hide deals with red flags",
+            key="keep_hide_flagged",
             help="Hides possible deals that are too cheap to be true (under 25% of the typical price), in salvage or "
                  "fair condition, list no condition, or have high mileage for their model year.",
         )
 
-price_lo, price_hi = st.session_state.price_lo, st.session_state.price_hi
+price_lo, price_hi = st.session_state["keep_price_lo"], st.session_state["keep_price_hi"]
 cars = market[market.price.between(price_lo, price_hi)]
 if makes:
     cars = cars[cars.make.isin(makes)]
@@ -279,7 +282,29 @@ if cars.empty:
 filter_key = f"{price_lo}-{price_hi}-{'-'.join(sorted(makes))}-{'-'.join(sorted(states))}"
 heat_key, table_key = f"heatmap-{filter_key}", f"deals-{filter_key}-{hide_flagged}"
 
-brush = st.session_state.get(heat_key, {}).get("selection", {}).get("brush")
+# The heatmap box and the table rows are saved on every change (callbacks below), because chart and table
+# selections can't be kept like other inputs. A saved one only counts while the filters are the same.
+saved_box = st.session_state.get("explore_box", {})
+brush = saved_box.get("brush") if saved_box.get("filters") == filter_key else None
+# The heatmap starts with the box it had when it was first drawn on this visit. Changing the chart's spec on
+# every drag would make the browser rebuild it and drop the live box, so later drags don't change it.
+if heat_key not in st.session_state:
+    st.session_state.explore_box_start = brush
+start_box = st.session_state.get("explore_box_start")
+
+
+def save_box():
+    box = st.session_state[heat_key].selection.get("brush") or None
+    st.session_state.explore_box = {"filters": filter_key, "brush": box}
+
+
+def save_rows():
+    # Save which listings are ticked, not row positions: rows shift whenever the box or filters change.
+    # `deals` here is the table the user just clicked, from the run that drew it.
+    rows = st.session_state[table_key].selection.rows
+    st.session_state.explore_ticked = deals.index[rows].tolist()
+
+
 selected = in_brush(cars, brush)
 if hide_flagged:  # drop flagged deals from the scatter and the table; other listings stay
     selected_view = selected[~(selected.deal & (selected.flag_count > 0))]
@@ -298,8 +323,13 @@ d.metric("Possible deals", f"{len(deals):,}", border=True,
               + (", with no red flags." if hide_flagged else "."))
 
 # Rows picked in the table (from the previous run) are ringed in the scatter.
-table_rows = st.session_state.get(table_key, {}).get("selection", {}).get("rows", [])
-highlight_ids = deals.index[[r for r in table_rows if r < len(deals)]]
+# Ticked listings that are in the table right now, and where they sit in it.
+ticked = set(st.session_state.get("explore_ticked", []))
+table_rows = [position for position, listing in enumerate(deals.index) if listing in ticked]
+highlight_ids = deals.index[table_rows]
+# A new table key whenever the rows change, so the table re-applies the ticks from the saved listings.
+box_key = "-".join(f"{v:.0f}" for extent in (brush or {}).values() for v in extent)
+table_key = f"{table_key}-{box_key}"
 
 HEATMAP_HELP = (
     "Darker cells hold more listings. Hover a cell for its listing count, median price, and number of deals.  \n"
@@ -317,7 +347,7 @@ SCATTER_HELP = (
 left, right = st.columns(2)
 with left.container(border=True, height="stretch"):
     st.markdown("**Listings by model year and mileage**", help=HEATMAP_HELP)
-    st.altair_chart(heatmap(cars), key=heat_key, on_select="rerun", selection_mode="brush", width="stretch")
+    st.altair_chart(heatmap(cars, start_box), key=heat_key, on_select=save_box, selection_mode="brush", width="stretch")
     if brush and len(selected):
         st.caption(f"Selected: model years {selected.year.min()}–{selected.year.max()}, "
                    f"{selected.mile_bin.min():,}–{selected.mile_bin.max() + MILE_BIN:,} miles.")
@@ -338,7 +368,8 @@ with st.container(border=True):
     st.dataframe(
         table.reset_index(drop=True),
         key=table_key,
-        on_select="rerun",
+        on_select=save_rows,
+        selection_default={"selection": {"rows": table_rows, "columns": [], "cells": []}},
         selection_mode="multi-row",
         hide_index=True,
         width="stretch",

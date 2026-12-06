@@ -2,6 +2,7 @@
 import streamlit as st
 
 from app.data import SNAPSHOT_YEAR, load_matched_listings, load_specs
+from app.state import default
 
 MIN_LISTINGS = 100
 SPECS = {"hp": "Horsepower", "highway_mpg": "Highway MPG", "city_mpg": "City MPG"}
@@ -34,8 +35,11 @@ st.title("Compare Models")
 st.caption("Task 1.3 · first-time buyer")
 pick_models, pick_attribute = st.columns([3, 1])
 defaults = [car for car in ["Honda Civic", "Hyundai Elantra", "Toyota Corolla"] if car in summary.index]
-selected = pick_models.multiselect("Models to compare", summary.index, default=defaults, max_selections=5)
-attribute = pick_attribute.selectbox("Attribute to chart", summary.columns.drop("Listings"))
+selected = pick_models.multiselect("Models to compare", summary.index, max_selections=5,
+                                   key=default("keep_cm_models", defaults))
+attributes = list(summary.columns.drop("Listings"))
+attribute = pick_attribute.selectbox("Attribute to chart", attributes,
+                                     key=default("keep_cm_attribute", attributes[0], attributes))
 if not selected:
     st.info("Pick at least one model.")
     st.stop()
