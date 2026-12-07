@@ -10,7 +10,7 @@ CONDITIONS = ["salvage", "fair", "good", "excellent", "like new", "new"]
 
 # Shared chart colors. Blue matches the app theme (.streamlit/config.toml) and the heatmap.
 GRAY = "#b0b0b0"  # the rest of the market
-ACCENT = "#c0392b"  # "your car" on Value My Car
+ACCENT = "#e8590c"  # "your car" on Value My Car: orange, to stand out against the blues
 BLUE = "#2171b5"
 GREEN = "#2e9e5b"  # good deals
 AMBER = "#e8a33d"  # deals with red flags
