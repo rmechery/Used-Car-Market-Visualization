@@ -317,6 +317,16 @@ with left.container(border=True, height="stretch"):
     st.markdown("**Price vs mileage of similar listings**", help=SCATTER_HELP)
     st.altair_chart(scatter(comps, you, curve, start_box, ringed, x_max, y_max), key=chart_key, on_select=save_box,
                     selection_mode="box", width="stretch")
+    # Always-visible key: the chart's own legend only covers model year.
+    st.markdown(
+        "<div style='font-size:0.875rem;line-height:1.6'>"
+        f"<span style='color:{ACCENT};font-size:1.1rem'>◆</span>&nbsp;Your car&emsp;"
+        f"<span style='color:{ACCENT};font-weight:bold'>- - -</span>&nbsp;Typical price for a {year} at each mileage"
+        f"&emsp;<span style='display:inline-block;width:1.4rem;height:0.7rem;vertical-align:middle;"
+        f"background:{ACCENT};opacity:0.18'></span>&nbsp;Typical range (middle half of similar listings)"
+        "</div>",
+        unsafe_allow_html=True,
+    )
     if box:
         st.caption(f"Box: {len(selected):,} listings, {box['odometer'][0]:,.0f}–{box['odometer'][1]:,.0f} miles, "
                    f"${box['price'][0]:,.0f}–${box['price'][1]:,.0f}.")

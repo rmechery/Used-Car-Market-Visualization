@@ -331,6 +331,19 @@ highlight_ids = deals.index[table_rows]
 box_key = "-".join(f"{v:.0f}" for extent in (brush or {}).values() for v in extent)
 table_key = f"{table_key}-{box_key}"
 
+# Always-visible key for the deal colors and red flags, which the scatter, table, and metrics all use.
+st.markdown(
+    "<div style='font-size:0.875rem;line-height:1.7'>"
+    "<b>Possible deals</b> are listings priced well below the typical price (the median for the same make, model, "
+    "and model year).<br>"
+    f"<span style='color:{GREEN};font-size:1.1rem'>●</span>&nbsp;<b>Good deal</b>: no red flags.&emsp;"
+    f"<span style='color:{PALE_AMBER};font-size:1.1rem'>●</span>&nbsp;<b>Deal with red flags</b>: at least one "
+    f"warning sign: under {TOO_CHEAP:.0%} of the typical price (too cheap to be true), salvage or fair condition, "
+    "no condition listed, or more miles than most of the same model and year. Check these closely before contacting a seller."
+    "</div>",
+    unsafe_allow_html=True,
+)
+
 HEATMAP_HELP = (
     "Darker cells hold more listings. Hover a cell for its listing count, median price, and number of deals.  \n"
     "Drag a box to focus the metrics, the scatter, and the deals table on those model years and mileages. "
