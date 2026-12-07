@@ -5,11 +5,16 @@ from app.state import keep_widget_state
 
 st.set_page_config(page_title="Car Finder", page_icon="🚗", layout="wide")
 
-home = st.Page("app/views/home.py", title="Overview", default=True)
-explore_market = st.Page("app/views/budget.py", title="Explore Market", url_path="explore-market")
-compare_models = st.Page("app/views/compare_models.py", title="Compare Models", url_path="compare-models")
-value_my_car = st.Page("app/views/compare_competition.py", title="Value My Car", url_path="value-my-car")
-depreciation = st.Page("app/views/depreciation.py", title="Depreciation", url_path="depreciation")
+# Icons match the ones on the Overview page.
+home = st.Page("app/views/home.py", title="Overview", icon=":material/home:", default=True)
+explore_market = st.Page("app/views/budget.py", title="Explore Market", icon=":material/grid_view:",
+                         url_path="explore-market")
+compare_models = st.Page("app/views/compare_models.py", title="Compare Models", icon=":material/compare_arrows:",
+                         url_path="compare-models")
+value_my_car = st.Page("app/views/compare_competition.py", title="Value My Car", icon=":material/price_check:",
+                       url_path="value-my-car")
+depreciation = st.Page("app/views/depreciation.py", title="Depreciation", icon=":material/trending_down:",
+                       url_path="depreciation")
 
 sections = {
     "First-time buyer": [explore_market, compare_models],

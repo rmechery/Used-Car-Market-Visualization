@@ -4,16 +4,13 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
+from app.car_picker import car_picker
 from app.data import SNAPSHOT_YEAR, load_matched_listings, load_specs
 from app.state import default
 
 MIN_PER_POINT = 10  # hide age or mileage groups with fewer listings than this
 MIN_LISTINGS = 50  # a model needs this many listings to be offered
 MILEAGE_BIN = 40_000
-# One color per slot, given when a car is added, so a car keeps its color when others are hidden or removed.
-# Blue first to match the app theme; the rest are color-blind-safe (Okabe-Ito).
-PALETTE = ["#2171b5", "#e69f00", "#009e73", "#cc79a7", "#d55e00", "#56b4e9"]
-MAX_CARS = len(PALETTE)
 DEFAULT_CARS = ["Toyota Corolla", "Honda Civic", "Ford Focus"]
 # The MSRP data reaches 2017, and for most models only 2015-2017 match listings, so the page uses those three
 # model years (ages 4-6 in 2021) for every car. That keeps the comparison fair: same ages for every car.
@@ -103,72 +100,24 @@ df = load_retained_value()
 counts = df.car.value_counts()
 all_cars = sorted(counts[counts >= MIN_LISTINGS].index)
 
-# The compared cars: a list of {"car", "color"} in the order they were added. Not a widget, so it's kept as is.
-if "dep_cars" not in st.session_state:
-    starting = [car for car in DEFAULT_CARS if car in all_cars] or all_cars[:1]
-    st.session_state.dep_cars = [{"car": car, "color": PALETTE[i]} for i, car in enumerate(starting)]
-compared = st.session_state.dep_cars
+
+def band_toggle():
+    st.session_state.setdefault("keep_dep_band", True)
+    st.toggle("Show middle 50% band", key="keep_dep_band",
+              help="Shade the range covering the middle half of listings at each age or mileage. "
+                   "Hover a car to see only its band.")
 
 
-def add_car():
-    car = st.session_state.get("dep_add")
-    if car and car not in [c["car"] for c in compared] and len(compared) < MAX_CARS:
-        used = {c["color"] for c in compared}
-        compared.append({"car": car, "color": next(p for p in PALETTE if p not in used)})
-        st.session_state[f"keep_dep_show_{car}"] = True
-    st.session_state.dep_add = None  # back to the placeholder, ready for the next car
-
-
-def remove_car(car):
-    st.session_state.dep_cars = [c for c in compared if c["car"] != car]
-    st.session_state.pop(f"keep_dep_show_{car}", None)
-
-
-with st.container(border=True):
-    with st.container(horizontal=True, vertical_alignment="bottom", gap="large"):
-        st.selectbox(
-            "Cars to compare",
-            [car for car in all_cars if car not in [c["car"] for c in compared]],
-            index=None,
-            key="dep_add",
-            on_change=add_car,
-            placeholder=f"Add a car (up to {MAX_CARS})" if len(compared) < MAX_CARS else f"Up to {MAX_CARS} cars",
-            disabled=len(compared) >= MAX_CARS,
-            help=f"Models with at least {MIN_LISTINGS} listings that match a known MSRP. Switch a car off to hide it "
-                 "from the charts without losing it, or remove it with ✕.",
-        )
-        st.session_state.setdefault("keep_dep_band", True)
-        # Sits beside the dropdown, bottom-aligned with it.
-        with st.container(width="content"):
-            show_band = st.toggle("Show middle 50% band", key="keep_dep_band",
-                                  help="Shade the range covering the middle half of listings at each age or "
-                                       "mileage. Hover a car to see only its band.")
-    if not compared:
-        st.caption("No cars yet. Pick one above.")
-    # The chosen cars, three to a row.
-    grid = st.columns(3, gap="medium")
-    for i, entry in enumerate(compared):
-        car, swatch = entry["car"], entry["color"]
-        with grid[i % 3].container(horizontal=True, vertical_alignment="center", gap="small"):
-            st.session_state.setdefault(f"keep_dep_show_{car}", True)
-            st.toggle(car, key=f"keep_dep_show_{car}", label_visibility="collapsed", width="content")
-            st.markdown(
-                f"<span style='color:{swatch};font-size:1.2rem;line-height:1'>●</span>&nbsp; {car}"
-                f"&nbsp;<span style='color:#8a8a8a;font-size:0.8rem'>{counts[car]:,} listings</span>",
-                unsafe_allow_html=True, width="stretch",
-            )
-            st.button("", icon=":material/close:", key=f"dep_remove_{car}", type="tertiary",
-                      on_click=remove_car, args=(car,), help=f"Remove {car}")
-
-visible = [c for c in compared if st.session_state.get(f"keep_dep_show_{c['car']}", True)]
+colors, compared = car_picker("dep", all_cars, counts, DEFAULT_CARS, beside=band_toggle,
+                              help=f"Models with at least {MIN_LISTINGS} listings that match a known MSRP.")
+show_band = st.session_state.keep_dep_band
 if not compared:
     st.info("Add a car above to see how it depreciates.")
     st.stop()
-if not visible:
+if not colors:
     st.info("All cars are switched off. Switch one on to see it in the charts.")
     st.stop()
 
-colors = {c["car"]: c["color"] for c in visible}
 shown = df[df.car.isin(colors)]
 by_age, by_mileage = trend(shown, "age"), trend(shown, "mileage")
 drops = yearly_drop(shown)
