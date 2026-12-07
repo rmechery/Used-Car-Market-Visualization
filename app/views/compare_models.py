@@ -179,6 +179,7 @@ with st.container(border=True):
                                 for car, c in colors.items()),
             unsafe_allow_html=True, width="content",
         )
+    st.caption("★ marks the best of the cars shown on each measure. Click a bar to highlight that car on the page.")
     for row in (list(MEASURES)[:2], list(MEASURES)[2:]):  # a 2 x 2 grid
         for column, measure in zip(st.columns(2, gap="large"), row):
             title, lower_better, _, _ = MEASURES[measure]
@@ -204,6 +205,9 @@ SPREAD_HELP = (
 )
 with st.container(border=True):
     st.markdown("**Price spread**", help=SPREAD_HELP)
+    st.caption("How to read it: each box spans the middle half of a car's listing prices, the white line is the "
+               "median, and the whiskers reach the typical low and high. Faint dots are single listings. "
+               "A wider box means prices vary more.")
     clickable(spread_chart(listings, colors, focus, x_max), "spread")
 
 with st.container(border=True):
